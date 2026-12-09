@@ -116,6 +116,15 @@ p{margin:0 0 8px}
 .illus{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:8px;margin:0 0 12px}
 .illus svg{width:100%;height:auto;display:block}
 .illus svg.one{width:auto;height:210px;max-width:100%;margin:0 auto}
+.animbox{position:relative;width:min(100%,300px);aspect-ratio:1/1;margin:0 auto}
+.animbox svg{position:absolute;inset:0;width:100%;height:100%}
+.animbox svg.fa{animation:fra 2.6s ease-in-out infinite}
+.animbox svg.fb{animation:frb 2.6s ease-in-out infinite}
+@keyframes fra{0%,38%{opacity:1}50%,88%{opacity:0}100%{opacity:1}}
+@keyframes frb{0%,38%{opacity:0}50%,88%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.animbox svg.fa,.animbox svg.fb{animation:none}.animbox svg.fb{display:none}}
+.animbox line[x1="170"]{display:none}
+.illus .ibar{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 4px}
 .illus .cap{font-size:12px;color:var(--muted);text-align:center;font-weight:700;padding:4px 0 2px}
 .phase-banner{border-radius:15px;padding:12px 14px;margin:10px 0;font-weight:700;background:var(--accent-soft);border:1px solid var(--accent);font-size:14.5px}
 .set{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:10px 10px 8px;margin-bottom:9px;transition:border-color .15s,background .15s}
@@ -328,14 +337,22 @@ function front(p){
   return s;
 }
 var DEFS='<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="'+A+'" stroke="var(--card)" stroke-width="1.2" stroke-linejoin="round"/></marker><filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>';
-function LBL(x,t){return '<text x="'+x+'" y="170" text-anchor="middle" font-size="11.5" font-weight="900" letter-spacing="1.5" fill="var(--muted)" font-family="inherit">'+t.toUpperCase()+'</text>';}
+function LBL(x,t){return '<text x="'+x+'" y="170" text-anchor="middle" font-size="'+(t.length>14?9.5:11.5)+'" font-weight="900" letter-spacing="1.5" fill="var(--muted)" font-family="inherit">'+t.toUpperCase()+'</text>';}
 function pair(a,b,la,lb){
-  return '<svg viewBox="0 0 340 178" xmlns="http://www.w3.org/2000/svg" role="img">'+DEFS+
+  return '<svg viewBox="-6 0 352 178" xmlns="http://www.w3.org/2000/svg" role="img">'+DEFS+
     '<g>'+a+LBL(80,la||'Início')+'</g>'+
     '<line x1="170" y1="20" x2="170" y2="150" stroke="var(--line)" stroke-width="2"/>'+
     '<g transform="translate(180 0)">'+b+LBL(80,lb||'Fim')+'</g></svg>';
 }
-function single(a,l){return '<svg class="one" viewBox="0 56 160 122" xmlns="http://www.w3.org/2000/svg" role="img">'+DEFS+a+LBL(80,l)+'</svg>';}
+function single(a,l){return '<svg class="one" viewBox="-14 56 188 122" xmlns="http://www.w3.org/2000/svg" role="img">'+DEFS+a+LBL(80,l)+'</svg>';}
+function illusHTML(id){
+  if(!SVG[id])return '';
+  var sv=SVG[id]();var cap='<div class="cap">Músculo alvo a vermelho. Setas indicam a direção do movimento.</div>';
+  if(sv.indexOf('class="one"')>=0)return '<div class="illus">'+sv+cap+'</div>';
+  var A=sv.replace('viewBox="-6 0 352 178"','class="fa" viewBox="-6 0 182 178"'),B=sv.replace('viewBox="-6 0 352 178"','class="fb" viewBox="174 0 182 178"');
+  return '<div class="illus" id="illus"><div id="ill-anim"><div class="animbox">'+A+B+'</div></div><div id="ill-side" style="display:none">'+sv+'</div>'+cap+'<div class="ibar"><span class="tiny muted">Movimento em ciclo</span><button class="btn sm ghost" onclick="togIllus()">Ver lado a lado</button></div></div>';
+}
+function togIllus(){var a=$('ill-anim'),b=$('ill-side');if(!a||!b)return;var side=b.style.display==='none';a.style.display=side?'none':'';b.style.display=side?'':'none';var bt=document.querySelector('#illus .ibar button'),tx=document.querySelector('#illus .ibar span');if(bt)bt.textContent=side?'Ver animação':'Ver lado a lado';if(tx)tx.textContent=side?'Início e fim':'Movimento em ciclo';}
 function ext(o,e){var r={};for(var k in o)r[k]=o[k];for(var k2 in e)r[k2]=e[k2];return r;}
 
 var ST={head:[80,24],neck:[80,36],sh:[80,44],hip:[78,90],knee:[80,120],ank:[80,146],toe:[94,148]};
@@ -1149,6 +1166,7 @@ function renderDetalhe(){
   h+='<h1 style="font-size:25px">'+ex.name+'</h1><p class="muted small">'+ex.muscle+'</p>';
   var ns=effSets(ex,s);
   h+='<div class="meta3"><div><b>'+ns+(ns!==ex.sets?'<small style="font-size:12px;color:var(--muted)"> de '+ex.sets+'</small>':'')+'</b><span>séries</span></div><div><b>'+(ex.min===ex.max?ex.min:ex.min+'<small style="font-size:13px"> a </small>'+ex.max)+'</b><span>'+(ex.unit==='seg'?'segundos':'reps')+'</span></div><div><b>'+ex.rest+'<small style="font-size:13px"> s</small></b><span>descanso</span></div></div>';
+  h+=illusHTML(ex.id);
   var step=getStep(ex);
   if(prev){
     var base='<b>Última ('+fmtShort(prev.date)+'):</b> '+fmtSets(prev.sets,ex)+'. ';
@@ -1162,7 +1180,7 @@ function renderDetalhe(){
   h+='<div class="row" style="gap:8px;margin:2px 0 14px"><button class="btn sm" onclick="addSet()">'+IC.plus+' Série</button>'+(ex.unit==='reps'?'<button class="btn sm" onclick="addWarm()">'+IC.plus+' Aquecimento</button>':'')+'<span class="grow"></span><button class="btn sm ghost" onclick="openExHist(\''+ex.id+'\')">Histórico</button></div>';
   h+='<div class="card flat"><h3>Notas e ajustes</h3><textarea class="field" id="exnote" placeholder="Altura do banco, pega, posição do assento..." onchange="saveNote(this.value)">'+esc(DB_.notes[ex.id]||'')+'</textarea>'+(ex.unit==='reps'?'<div class="row between" style="margin-top:12px"><span class="small muted" style="font-weight:700">Incremento de carga</span><div class="seg" style="min-width:210px">'+[1,1.25,2.5,5].map(function(v){return '<button class="'+(step===v?'on':'')+'" onclick="setStepPref('+v+')">'+fmtKg(v)+'</button>';}).join('')+'</div></div>':'')+'</div>';
   h+='<div class="grid2" style="margin:6px 0 16px">'+(idx>0?'<button class="btn" onclick="openExReplace(\''+ids[idx-1]+'\')">&#8249; Anterior</button>':'<span></span>')+(idx<ids.length-1?'<button class="btn primary" onclick="openExReplace(\''+ids[idx+1]+'\')">Seguinte &#8250;</button>':'<button class="btn ok" onclick="back()">Lista do treino</button>')+'</div>';
-  h+='<details><summary>Técnica e alternativas</summary><div class="body">'+(SVG[ex.id]?'<div class="illus">'+SVG[ex.id]()+'<div class="cap">Músculo alvo a cor. Setas indicam a direção do movimento.</div></div>':'')+'<h3>Execução</h3><ol class="steps">'+ex.steps.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ol><h3 style="margin-top:14px">Erros comuns</h3>'+ex.errors.map(function(e){return '<div class="err"><b>'+e[0]+'</b><span>'+e[1]+'</span></div>';}).join('')+'<h3 style="margin-top:14px">Alternativa no Element</h3><p class="small muted">'+ex.alt+'</p><a class="btn ghost block" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(ex.yt)+'">&#9654; Ver vídeo no YouTube</a></div></details>';
+  h+='<details><summary>Técnica e alternativas</summary><div class="body">'+'<h3>Execução</h3><ol class="steps">'+ex.steps.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ol><h3 style="margin-top:14px">Erros comuns</h3>'+ex.errors.map(function(e){return '<div class="err"><b>'+e[0]+'</b><span>'+e[1]+'</span></div>';}).join('')+'<h3 style="margin-top:14px">Alternativa no Element</h3><p class="small muted">'+ex.alt+'</p><a class="btn ghost block" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(ex.yt)+'">&#9654; Ver vídeo no YouTube</a></div></details>';
   el.innerHTML=h;
   renderSets();
 }
